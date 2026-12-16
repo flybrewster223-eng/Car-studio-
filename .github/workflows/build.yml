@@ -20,3 +20,23 @@ jobs:
       - name: Show errors
         if: failure()
         run: grep -E "error:" build.log | sort -u
+      - name: Launch in a simulated iPhone
+        run: |
+          set -eo pipefail
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'Pro Max' in x['name']][-1])")
+          xcodebuild -project CarStudio.xcodeproj -scheme CarStudio -configuration Debug \
+            -destination "id=$DEV" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.log || { grep "error:" sim.log; exit 1; }
+          xcrun simctl boot "$DEV" || true
+          xcrun simctl bootstatus "$DEV"
+          APP=$(find build/Build/Products -name CarStudio.app | head -1)
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl launch "$DEV" com.flybrewster.carstudio
+          sleep 8
+          xcrun simctl spawn "$DEV" launchctl list | grep carstudio
+          xcrun simctl io "$DEV" screenshot launch.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch
+          path: launch.png
+          if-no-files-found: ignore
