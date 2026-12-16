@@ -1,0 +1,22 @@
+name: Build check
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Compile for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project CarStudio.xcodeproj -scheme CarStudio -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build | tee build.log
+      - name: Show errors
+        if: failure()
+        run: grep -E "error:" build.log | sort -u
