@@ -12,6 +12,7 @@ struct CarView: View {
     @State private var progress = 0.0
     @State private var message: String?
     @State private var showViewer = false
+    @State private var showCommercial = false
 
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
 
@@ -29,6 +30,7 @@ struct CarView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $shooting) { CaptureView(car: car, start: $0) }
         .fullScreenCover(isPresented: $showViewer) { ViewerView(car: car) }
+        .sheet(isPresented: $showCommercial) { CommercialView(car: car) }
         .photosPicker(isPresented: $showPicker, selection: $pick, matching: .images)
         .onChange(of: pick) { _, item in
             guard let item, let shot = importing else { return }
@@ -88,6 +90,11 @@ struct CarView: View {
                     .disabled(!Shot.all.contains { car.files.hasFinal($0.id) })
                 }
                 .buttonStyle(.bordered)
+                Button { showCommercial = true } label: {
+                    Label("Make commercial", systemImage: "film").frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered)
+                .disabled(!Shot.all.contains { car.files.hasFinal($0.id) })
             }
         }
     }
